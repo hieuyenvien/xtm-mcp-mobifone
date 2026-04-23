@@ -1,5 +1,6 @@
 import argparse
 import os
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from logging import INFO, basicConfig, getLogger
@@ -109,9 +110,11 @@ def _build_graphql_url(base_url: str) -> str:
 async def app_lifespan(_server: FastMCP) -> AsyncIterator[ServerContext]:
     """Lifespan manager that initializes and cleans up the GraphQL client."""
     url, token = read_opencti_env(strict=True)
-
     headers = {"Authorization": f"Bearer {token}"}
-    transport = AIOHTTPTransport(url=_build_graphql_url(url), headers=headers)
+    ssl_context = ssl.create_default_context()
+    ssl_context.check_hostname = False
+    ssl_context.verify_mode = ssl.CERT_NONE
+    transport = AIOHTTPTransport(url=_build_graphql_url(url), headers=headers, ssl=ssl_context)
     client = Client(transport=transport, fetch_schema_from_transport=False)
     try:
         context = ServerContext(client)

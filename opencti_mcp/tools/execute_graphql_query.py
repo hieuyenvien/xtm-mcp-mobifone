@@ -20,7 +20,8 @@ async def handle(session: Any, arguments: dict[str, Any]) -> list[mcp_types.Text
         ]
 
     try:
-        if not query_string.strip().startswith("query"):
+        query_stripped = query_string.strip()
+        if not (query_stripped.startswith("query") or query_stripped.startswith("mutation") or query_stripped.startswith("subscription")):
             query_string = f"query {query_string}"
 
         result = await session.execute(gql(query_string))
